@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: MIT
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest that may build it, and the newest.
+        toolchain: ["1.85", stable]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install ${{ matrix.toolchain }} --profile minimal --component clippy && rustup default ${{ matrix.toolchain }}
+      - run: cargo build --locked --all-targets
+      - run: cargo clippy --locked --all-targets -- -D warnings
+        if: matrix.toolchain == 'stable'
+      - run: cargo test --locked
+      - run: cargo test --locked --release
+
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --locked --release
+      - run: |
+          sudo install -m 755 target/release/liboxy_link.so /usr/local/lib/
+          sudo install -m 644 include/oxy_link.h /usr/local/include/
+          sudo ldconfig
+      - run: cc -std=c99 -Wall -Wextra -Werror examples/frames.c -loxy_link -o frames
+      - run: c++ -Wall -Wextra -Werror -fsyntax-only -x c++ include/oxy_link.h
+
+  python:
+    runs-on: ubuntu-24.04 # has a Python 3.9 to install
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: cargo build --locked --lib --examples
+      - run: python python/tests/test_oxy_link.py
+      - run: |
+          cp target/debug/liboxy_link.so python/oxy_link/
+          pip wheel --no-deps -w dist ./python
+          pip install dist/oxy_link-*.whl numpy
+          cd / && python -c "import oxy_link; print(oxy_link.library_version(), oxy_link.__file__)"
+      - run: python python/tests/test_oxy_link.py
+
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add x86_64-unknown-linux-musl
+      - run: cargo build --locked --release --example frames --target x86_64-unknown-linux-musl
+      - run: file target/x86_64-unknown-linux-musl/release/examples/frames | grep -q static

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oxy-link"
+version = "0.2.0"
+description = "Fast communication between programs in an oxy virtual machine and on its host, over shared memory"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+numpy = ["numpy"]
+
+[project.urls]
+Source = "https://github.com/AlexisTM/oxy-sdk"
+
+[tool.setuptools]
+packages = ["oxy_link"]
+
+[tool.setuptools.package-data]
+oxy_link = ["liboxy_link.so", "py.typed"]

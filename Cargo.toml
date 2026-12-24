@@ -1,0 +1,28 @@
+[package]
+name = "oxy-link"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Fast communication between programs in an oxy virtual machine and on its host, over shared memory"
+repository = "https://github.com/AlexisTM/oxy-sdk"
+readme = "README.md"
+keywords = ["virtual-machine", "shared-memory", "ipc", "vsock"]
+categories = ["os::linux-apis", "virtualization"]
+include = ["/src", "/include", "/examples", "/tests", "/python", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+
+# A workspace of its own, also inside another project's folder.
+[workspace]
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+libc = "0.2"
+thiserror = "2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+# A defect inside liboxy_link.so becomes OXY_LINK_DEFECT instead of the end of the program.
+panic = "unwind"
