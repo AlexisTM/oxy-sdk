@@ -41,7 +41,8 @@ fn sdk() -> &'static Path {
 fn library() -> PathBuf {
     let me = std::env::current_exe().unwrap();
     let units = me.ancestors().nth(3).unwrap();
-    let all = std::fs::read_dir(units).unwrap().flatten().map(|d| d.path().join("out/liboxy_link.so")).chain([units.join("../liboxy_link.so")]);
+    // An older cargo puts it in `deps`, beside the test; a newer one in a folder of its own.
+    let all = std::fs::read_dir(units).unwrap().flatten().map(|d| d.path().join("out/liboxy_link.so")).chain([units.join("../liboxy_link.so")]).chain([me.with_file_name("liboxy_link.so")]);
     let newest = all.filter_map(|p| Some((p.metadata().ok()?.modified().ok()?, p))).max();
     newest.unwrap_or_else(|| panic!("no liboxy_link.so in {}", units.display())).1
 }
